@@ -17,6 +17,11 @@ const TaskSchema = new Schema({
                 type:String , 
                 enum:['pending','done'],
                 default : 'pending'
+    },
+    owner: {
+                type: Schema.Types.ObjectId,
+                ref: 'User',
+                required: true
     }
 
 });
