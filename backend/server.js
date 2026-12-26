@@ -1,28 +1,23 @@
 import express from 'express';
 import cors from 'cors';
-import { randomUUID } from 'node:crypto';
-import { describe } from 'node:test';
+import mongoose from 'mongoose';
+import Task from './models/Task.js';
 
 const PORT = 5000;
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-const tasks =[
-  { id: '1', title: 'solve Math', description: 'solving Assignment 3', state: 'pending' },
-    { id: '2', title: 'Clean room', description: 'Clean my room', state: 'done' },
-    { id: '3', title: 'do homework', description: 'Do DF homework Project', state: 'pending' },
-]
-
 app.get('/',(req,res)=>{
     res.send('Server is working');
 })
 
-app.get('/api/tasks',(req,res)=>{
+app.get('/api/tasks', async (req,res)=>{
     
     const TaskState = req.query.state;
     const TaskSearch = req.query.search;
-    let result = tasks;
+    const storedTasks = await Task.find();
+    let result = storedTasks;
     
     
     // if nothing state and search queries
@@ -32,13 +27,13 @@ app.get('/api/tasks',(req,res)=>{
 
     //if there is a state query
     if(!TaskState){
-        result = tasks;
+        result = storedTasks;
     }
     else if(TaskState === 'done'){
-        result = tasks.filter((t)=> t.state ==='done');
+        result = storedTasks.filter((t)=> t.state ==='done');
     }
     else if(TaskState === 'pending'){
-        result = tasks.filter((t) => t.state === 'pending');
+        result = storedTasks.filter((t) => t.state === 'pending');
     }
     else{
         return res.status(400).json({
@@ -63,7 +58,7 @@ app.get('/api/tasks',(req,res)=>{
 
 });
 
-app.post('/api/tasks', (req,res)=>{
+app.post('/api/tasks', async (req,res)=>{
 
     // store the sent JSON body to a variable
     const body = req.body ?? {};
@@ -89,29 +84,35 @@ app.post('/api/tasks', (req,res)=>{
 
     // create the new task
     const newTask = {
-        id : randomUUID(),
         title : validTitle,
         description : validDescription,
         state : "pending"
     }
-
-    // add the new Task to the tasks list
-    tasks.push(newTask);
+    // add the new Task to the tasks entity at the database
+    const savedTask = await Task.create(newTask);
 
     return res.status(201).json({
-        task : newTask,
+        task : savedTask,
+        task_id : savedTask._id.toString(),
         massage : "Task Created",
     })
 
 });
 
-app.patch('/api/tasks/:id',(req,res)=>{
+app.patch('/api/tasks/:id', async (req,res)=>{
 
     const update = req.body ?? {};
     const taskId = req.params.id;
 
-    //find the task
-    const updatedTask = tasks.find((t)=> t.id === taskId);
+    //check the format of the id
+    if( !mongoose.isObjectIdOrHexString(taskId)){
+        return res.status(400).json({
+            error: 'Bad Request',
+            massage: 'Error : the id is not in a prober format'
+        })
+    }
+    //check if the task is exist
+    const updatedTask = await Task.findById(taskId);
 
     if( !updatedTask ){
         return res.status(404).json({
@@ -119,6 +120,7 @@ app.patch('/api/tasks/:id',(req,res)=>{
             message : 'Task dose not exist',
         })
     }
+
 
     //validation of inputs
     if(Object.hasOwn(update,'state')){
@@ -173,35 +175,46 @@ app.patch('/api/tasks/:id',(req,res)=>{
         updatedTask.description = validDescription;
     }
 
-
+    const savedTask = await updatedTask.save();
 
     return res.status(200).json({
-        task : updatedTask,
+        task : savedTask,
         message : 'Task updated'
     })
 });
 
-app.delete('/api/tasks/:id',(req,res)=>{
+app.delete('/api/tasks/:id', async (req,res)=>{
 
-    const deletedTaskId = req.params.id;
+    const taskId = req.params.id;
 
-    //find the index of the task
-    const taskIndex = tasks.findIndex((t) => t.id === deletedTaskId);
+    //check id format
+    if( !mongoose.isObjectIdOrHexString(taskId)){
+        return res.status(400).json({
+             error: 'Bad Request',
+             massage: 'Error : the id is not in a prober format'
+        })
+    }
+
+    //find the index and remove of the task
+    const deletedTask = await Task.findByIdAndDelete(taskId);
     // check if it found or not
-    if(taskIndex === -1){
+    if( !deletedTask ){
         return res.status(404).json({
             error: 'Bad Request',
             message : 'Task NOT FOUND'
         })
     }
 
-    // remove the task using its index
-    tasks.splice(taskIndex,1);
-
     // return OK with out and json body
     return res.status(204).end();
 });
 
-app.listen(PORT,()=>{
-    console.log(`Server running on http://localhost:${PORT}`);
-});
+try{
+    await mongoose.connect(process.env.MONGODB_URI);
+    app.listen(PORT,()=>{
+        console.log(`Server running on http://localhost:${PORT}`);
+        console.log('the Database is working');
+    });
+}catch(error){
+    console.error("Database is not working");
+}
