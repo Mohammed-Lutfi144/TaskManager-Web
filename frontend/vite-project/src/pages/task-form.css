@@ -1,0 +1,108 @@
+.task-form-layout {
+    max-width: 720px;
+}
+
+.task-form-heading {
+    padding: 28px 32px 24px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(120deg, var(--blue-tint), var(--surface) 80%);
+}
+
+.task-form-heading p {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.task-form-fields {
+    display: grid;
+    gap: 24px;
+    padding: 24px 32px 32px;
+}
+
+.task-form-field {
+    display: grid;
+    gap: 8px;
+}
+
+.task-form-field label {
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+.task-form-field :is(input, textarea) {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px;
+    border: 1px solid #94a3b8;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 170ms ease;
+}
+
+.task-form-field :is(input, textarea)::placeholder {
+    color: var(--muted);
+}
+
+.task-form-field :is(input, textarea):focus {
+    border-color: var(--primary);
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.task-form-field textarea {
+    resize: vertical;
+}
+
+.task-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 16px 32px;
+    border-top: 1px solid var(--line);
+    background: var(--page);
+}
+
+.task-form-secondary {
+    border-color: var(--line);
+    background: var(--surface);
+    color: #334155;
+}
+
+.task-form-secondary:hover {
+    border-color: #bfdbfe;
+    background: var(--blue-tint);
+    color: var(--primary-hover);
+}
+
+.task-form-empty {
+    padding: 32px;
+}
+
+.task-form-empty p {
+    margin: 8px 0 24px;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+@media (max-width: 520px) {
+    .task-form-heading,
+    .task-form-fields,
+    .task-form-actions,
+    .task-form-empty {
+        padding-inline: 16px;
+    }
+
+    .task-form-actions > * {
+        flex: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .task-form-field :is(input, textarea) {
+        transition: none;
+    }
+}

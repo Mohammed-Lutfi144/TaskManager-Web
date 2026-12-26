@@ -1,0 +1,207 @@
+import express from 'express';
+import cors from 'cors';
+import { randomUUID } from 'node:crypto';
+import { describe } from 'node:test';
+
+const PORT = 5000;
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const tasks =[
+  { id: '1', title: 'solve Math', description: 'solving Assignment 3', state: 'pending' },
+    { id: '2', title: 'Clean room', description: 'Clean my room', state: 'done' },
+    { id: '3', title: 'do homework', description: 'Do DF homework Project', state: 'pending' },
+]
+
+app.get('/',(req,res)=>{
+    res.send('Server is working');
+})
+
+app.get('/api/tasks',(req,res)=>{
+    
+    const TaskState = req.query.state;
+    const TaskSearch = req.query.search;
+    let result = tasks;
+    
+    
+    // if nothing state and search queries
+    if(!TaskSearch && !TaskState){
+        return res.json(result);
+    }
+
+    //if there is a state query
+    if(!TaskState){
+        result = tasks;
+    }
+    else if(TaskState === 'done'){
+        result = tasks.filter((t)=> t.state ==='done');
+    }
+    else if(TaskState === 'pending'){
+        result = tasks.filter((t) => t.state === 'pending');
+    }
+    else{
+        return res.status(400).json({
+            error: 'Bad Query',
+            message : 'Query should only be empty or done or pending'
+        });
+    }
+
+    
+    // if there is a search query
+    if(!TaskSearch){
+        return res.json(result);
+    }
+
+    const query = TaskSearch.trim().toLowerCase();
+    const filteredList = query === '' 
+        ? result
+        : result.filter((t) => t.title.toLowerCase().includes(query));
+
+    
+    return res.json(filteredList);
+
+});
+
+app.post('/api/tasks', (req,res)=>{
+
+    // store the sent JSON body to a variable
+    const body = req.body ?? {};
+
+    // check the validation of the inputs
+    
+    if( typeof body.title !== 'string' || typeof body.description !== 'string'){
+        return res.status(400).json({
+            error : 'Bad Request',
+            massage : 'Title and description should be written probably',
+        })
+    }
+
+    const validTitle = body.title.trim();
+    const validDescription = body.description.trim();
+
+    if( !validDescription || !validTitle){
+        return res.status(400).json({
+            error : 'Bad Request',
+            message : 'Title and Description are required',
+        })
+    }
+
+    // create the new task
+    const newTask = {
+        id : randomUUID(),
+        title : validTitle,
+        description : validDescription,
+        state : "pending"
+    }
+
+    // add the new Task to the tasks list
+    tasks.push(newTask);
+
+    return res.status(201).json({
+        task : newTask,
+        massage : "Task Created",
+    })
+
+});
+
+app.patch('/api/tasks/:id',(req,res)=>{
+
+    const update = req.body ?? {};
+    const taskId = req.params.id;
+
+    //find the task
+    const updatedTask = tasks.find((t)=> t.id === taskId);
+
+    if( !updatedTask ){
+        return res.status(404).json({
+            error : 'Bad Request',
+            message : 'Task dose not exist',
+        })
+    }
+
+    //validation of inputs
+    if(Object.hasOwn(update,'state')){
+        if(typeof update.state !== 'string'){
+             return res.status(400).json({
+                error : 'Bad Request',
+                message : 'State should be a string'
+             })
+        }
+
+        const validState = update.state.trim();
+
+        if(!validState){
+                return res.status(400).json({
+                    error : 'Bad Request',
+                    message : 'State is required'
+                })
+        }
+
+        if(validState === 'pending' || validState === 'done'){
+            updatedTask.state = validState;
+        }
+        else{
+            return res.status(400).json({
+                error: 'Bad Request',
+                message : 'State should be Done or Pending'
+            })
+        }
+        
+
+    }
+    else{
+        if(typeof update.title !=='string' || typeof update.description !== 'string'){
+            return res.status(400).json({
+                error:'Bad request',
+                message : 'Title and Description should be written probably'
+            })
+        }
+    
+        const validTitle = update.title.trim();
+        const validDescription = update.description.trim();
+    
+        if(!validTitle || !validDescription){
+            return res.status(400).json({
+                error : 'Bad Request',
+                message : 'Title and Description are required',
+            })
+        }
+    
+        //update the task
+        updatedTask.title = validTitle;
+        updatedTask.description = validDescription;
+    }
+
+
+
+    return res.status(200).json({
+        task : updatedTask,
+        message : 'Task updated'
+    })
+});
+
+app.delete('/api/tasks/:id',(req,res)=>{
+
+    const deletedTaskId = req.params.id;
+
+    //find the index of the task
+    const taskIndex = tasks.findIndex((t) => t.id === deletedTaskId);
+    // check if it found or not
+    if(taskIndex === -1){
+        return res.status(404).json({
+            error: 'Bad Request',
+            message : 'Task NOT FOUND'
+        })
+    }
+
+    // remove the task using its index
+    tasks.splice(taskIndex,1);
+
+    // return OK with out and json body
+    return res.status(204).end();
+});
+
+app.listen(PORT,()=>{
+    console.log(`Server running on http://localhost:${PORT}`);
+});

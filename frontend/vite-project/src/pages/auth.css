@@ -1,0 +1,78 @@
+.auth-page {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+    background: radial-gradient(ellipse at 50% 10%, #e9f2ff, var(--page) 70%);
+}
+
+.auth-content {
+    width: min(100%, 440px);
+}
+
+.auth-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.auth-brand .tasks-brand-icon {
+    border: 1px solid #dbeafe;
+    background: var(--surface);
+}
+
+.auth-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.auth-form-content {
+    padding: 32px;
+}
+
+.auth-form-title {
+    margin: 0 0 24px;
+    color: var(--ink);
+    font-size: clamp(1.75rem, 4vw, 2rem);
+    line-height: 1.2;
+    letter-spacing: -.035em;
+}
+
+.auth-form {
+    display: grid;
+    gap: 20px;
+}
+
+.auth-submit {
+    min-height: 48px;
+    margin-top: 4px;
+}
+
+.auth-footer {
+    padding: 16px;
+    border-top: 1px solid var(--line);
+    background: var(--page);
+    color: var(--muted);
+    font-size: .875rem;
+    text-align: center;
+}
+
+.auth-footer a {
+    color: var(--primary-hover);
+    font-weight: 650;
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+    .auth-form-content {
+        padding: 24px;
+    }
+}
