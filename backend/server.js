@@ -2,21 +2,183 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import Task from './models/Task.js';
+import User from './models/User.js';
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 
 const PORT = 5000;
 const app = express();
 app.use(cors());
 app.use(express.json());
+const saltRounds = 10;
+
+const jwtSecret = process.env.JWT_SECRET;
+
+if (!jwtSecret) {
+    throw new Error('JWT_SECRET is missing from the backend environment');
+}
+
+// authorization middleware
+function requireAuth(req , res, next){
+    const authHeader = req.get('Authorization') ?? '';
+    const match = /^Bearer +(\S+)$/i.exec(authHeader);
+
+    if (!match) {
+        return res.status(401).json({ message: 'Bearer token required' });
+    }
+
+    const token = authHeader.split(' ')[1];
+
+    try{
+        const claims = jwt.verify(match[1], jwtSecret, {
+            algorithms: ['HS256'],
+            issuer: 'task-manager-api',
+            audience: 'task-manager-web'
+        });
+
+        if (
+            !Number.isFinite(claims.exp) ||
+            typeof claims.sub !== 'string' ||
+            !mongoose.isObjectIdOrHexString(claims.sub)
+        ) {
+            return res.status(401).json({ message: 'Invalid token' });
+        }
+
+        req.userId = claims.sub;
+    }catch {
+        return res.status(401).json({ message: 'Invalid or expired token' });
+    }
+
+    return next();
+}
+
+app.use('/api/tasks',requireAuth);
 
 app.get('/',(req,res)=>{
     res.send('Server is working');
 })
 
+//SignUP API
+app.post('/api/auth/signup', async (req,res)=>{
+
+    const userInfo = req.body ?? {};
+
+    //Validate dataType userInfo
+    if( typeof userInfo.userName !== 'string' || typeof userInfo.password !== 'string'){
+        return res.status(400).json({
+            error: 'Bad request',
+            massage : 'userName and Password should be string'
+        });
+    }
+
+    // validate empty data
+    const validUserName = userInfo.userName.trim();
+    const password = userInfo.password;
+
+    if (!validUserName || !password.trim()){
+        return res.status(400).json({
+            error: 'Bad request',
+            massage: 'ERROR : userName and Password are Required'
+        })
+    }
+
+    
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+        return res.status(400).json({ message: 'Password must be 72 bytes or fewer' });
+    }
+
+    try{
+        //hash the password
+        const hashedPassword = await bcrypt.hash(password, saltRounds);
+        //creating the user
+        const savedUser = await User.create({
+            userName :validUserName,
+            passwordHash: hashedPassword
+        });
+
+        return res.status(201).json({
+            userId : savedUser._id.toString(),
+            userName : savedUser.userName,
+            massage : 'User Created'
+        });
+    } catch(err){
+        //Error handler
+        // Error of taken username
+        if(err.code === 11000){
+            return res.status(409).json({
+                massage: 'Username is already taken',
+            })
+
+        }
+        // Error of failed on creating new User
+        console.log("Signup failed : ", err.name);
+        return res.status(500).json({
+            massage: 'Could not create the User',
+        })
+    }
+});
+// login API
+app.post('/api/auth/login', async (req,res)=>{
+
+    const userInfo = req.body ?? {};
+
+    //Validate dataType userInfo
+    if( typeof userInfo.userName !== 'string' || typeof userInfo.password !== 'string'){
+        return res.status(400).json({
+            error: 'Bad request',
+            massage : 'userName and Password should be string'
+        });
+    }
+
+    // validate empty data
+    const validUserName = userInfo.userName.trim();
+    const password = userInfo.password;
+
+    if (!validUserName || !password.trim()){
+        return res.status(400).json({
+            error: 'Bad request',
+            massage: 'ERROR : userName and Password are Required'
+        })
+    }
+
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+        return res.status(400).json({ message: 'Password must be 72 bytes or fewer' });
+    }
+
+    const authUser = await User.findOne({userName : validUserName});
+    const userId = authUser._id.toString();
+
+    const token = jwt.sign({}, jwtSecret, {
+    algorithm: 'HS256',
+    subject: userId,
+    expiresIn: '1h',
+    issuer: 'task-manager-api',
+    audience: 'task-manager-web'
+    });
+
+
+    if(!authUser || !(await bcrypt.compare(password, authUser.passwordHash))){
+        return res.status(401).json({
+            error : 'Bad Request',
+            message : 'Invalid username or password',
+        })
+    }
+
+    
+    return res.status(200).json({
+        userId,
+        massage : 'User is authorized',
+        token
+    })
+
+})
+
+// Display API
 app.get('/api/tasks', async (req,res)=>{
     
     const TaskState = req.query.state;
     const TaskSearch = req.query.search;
-    const storedTasks = await Task.find();
+    const storedTasks = await Task.find({owner : req.userId});
     let result = storedTasks;
     
     
@@ -58,6 +220,8 @@ app.get('/api/tasks', async (req,res)=>{
 
 });
 
+
+// Create API
 app.post('/api/tasks', async (req,res)=>{
 
     // store the sent JSON body to a variable
@@ -86,7 +250,8 @@ app.post('/api/tasks', async (req,res)=>{
     const newTask = {
         title : validTitle,
         description : validDescription,
-        state : "pending"
+        state : "pending",
+        owner : req.userId
     }
     // add the new Task to the tasks entity at the database
     const savedTask = await Task.create(newTask);
@@ -96,9 +261,10 @@ app.post('/api/tasks', async (req,res)=>{
         task_id : savedTask._id.toString(),
         massage : "Task Created",
     })
-
 });
 
+
+// Modify API
 app.patch('/api/tasks/:id', async (req,res)=>{
 
     const update = req.body ?? {};
@@ -112,7 +278,7 @@ app.patch('/api/tasks/:id', async (req,res)=>{
         })
     }
     //check if the task is exist
-    const updatedTask = await Task.findById(taskId);
+    const updatedTask = await Task.findOne({_id : taskId , owner: req.userId});
 
     if( !updatedTask ){
         return res.status(404).json({
@@ -183,6 +349,8 @@ app.patch('/api/tasks/:id', async (req,res)=>{
     })
 });
 
+
+// DELETE API
 app.delete('/api/tasks/:id', async (req,res)=>{
 
     const taskId = req.params.id;
@@ -196,7 +364,7 @@ app.delete('/api/tasks/:id', async (req,res)=>{
     }
 
     //find the index and remove of the task
-    const deletedTask = await Task.findByIdAndDelete(taskId);
+    const deletedTask = await Task.findOneAndDelete({_id : taskId , owner: req.userId});
     // check if it found or not
     if( !deletedTask ){
         return res.status(404).json({
