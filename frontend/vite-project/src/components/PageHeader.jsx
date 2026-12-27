@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-function PageHeader(){
+function PageHeader({onLogout}){
     return(
         <header className="tasks-header">
                 <div className="tasks-shell tasks-header-inner">
@@ -17,14 +17,14 @@ function PageHeader(){
                             <p>A dashboard to manage your day</p>
                         </div>
                     </div>
-                    <Link className="tasks-action tasks-logout" to="/login">
+                    <button className="tasks-action tasks-logout" onClick={onLogout}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
                             aria-hidden="true">
                             <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4m5-13 5 5-5 5m-7-5h12" />
                         </svg>
                         Log out
-                    </Link>
+                    </button>
                 </div>
             </header>
     );

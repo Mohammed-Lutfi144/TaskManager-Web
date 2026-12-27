@@ -3,7 +3,7 @@ import PageHeader from "../components/PageHeader.jsx";
 import { useState } from 'react'
 import './tasks.css';
 import './task-form.css';
-function EditTask({tasks , onUpdateTask}){
+function EditTask({tasks , onUpdateTask ,onLogout}){
 
     const { taskId } = useParams();
     const navigate = useNavigate();
@@ -15,7 +15,7 @@ function EditTask({tasks , onUpdateTask}){
     if(!task){
         return (
             <div className="tasks-dashboard">
-                <PageHeader />
+                <PageHeader  onLogout={onLogout}/>
                 <main className="tasks-shell tasks-main task-form-layout">
                     <section className="tasks-workspace task-form-empty" aria-labelledby="task-not-found-heading">
                         <h2 id="task-not-found-heading">Task not found</h2>
@@ -36,7 +36,7 @@ function EditTask({tasks , onUpdateTask}){
         }));
     }
 
-    function handlerSubmit(event){
+    async function handlerSubmit(event){
         event.preventDefault();
 
         const validTitle = formData.title.trim();
@@ -48,14 +48,19 @@ function EditTask({tasks , onUpdateTask}){
         }
 
         const updatedTask = {id: taskId, title :validTitle,description: validDescription};
-        onUpdateTask(updatedTask);
 
-        navigate('/tasks');
+        try{
+           await onUpdateTask(updatedTask);
+           navigate('/tasks');
+        }catch(err){
+        console.error('Error : Fail to modify a Task')
+       }
+
     }
 
     return (
         <div className="tasks-dashboard">
-            <PageHeader />
+            <PageHeader onLogout = {onLogout}/>
             <main className="tasks-shell tasks-main task-form-layout">
                 <section className="tasks-workspace" aria-labelledby="edit-task-heading">
                     <header className="task-form-heading">

@@ -15,7 +15,13 @@ const emptyMessages = {
     done: 'Tasks you mark as done will appear here.',
 }
 
-function Tasks({tasks, handleCompletion, onDeleteTask}) {
+const emptyHeadings = {
+    all: 'No tasks yet',
+    pending: 'No pending tasks',
+    done: 'No completed tasks',
+}
+
+function Tasks({tasks, handleCompletion, onDeleteTask, taskError, onLogout}) {
     const [filter, setFilter] = useState('all')
     const [searchText, setSearchText ] = useState('')
 
@@ -57,14 +63,14 @@ function Tasks({tasks, handleCompletion, onDeleteTask}) {
                             <p>A dashboard to manage your day</p>
                         </div>
                     </div>
-                    <Link className="tasks-action tasks-logout" to="/login">
+                    <button className="tasks-action tasks-logout" onClick={onLogout}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
                             stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"
                             aria-hidden="true">
                             <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4m5-13 5 5-5 5m-7-5h12" />
                         </svg>
                         Log out
-                    </Link>
+                    </button>
                 </div>
             </header>
 
@@ -114,6 +120,7 @@ function Tasks({tasks, handleCompletion, onDeleteTask}) {
                         </div>
                     </div>
 
+                    {taskError && <p className="app-alert" role="alert">{taskError}</p>}
                     {visibleTasks.length > 0 ? (
                         <ListTasks tasks={visibleTasks} onCompletionChange={handleCompletion} onDeleteTask={onDeleteTask} />
                     ) : (
@@ -124,13 +131,8 @@ function Tasks({tasks, handleCompletion, onDeleteTask}) {
                                     <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
                                 </svg>
                             </span>
-                            <h3>{filter === 'all' ? 'No tasks yet' : `No ${filter} tasks`}</h3>
-                            <p>{emptyMessages[filter]}</p>
-                            {filter === 'all' && (
-                                <Link className="tasks-action tasks-primary" to="/tasks/new">
-                                    <span className="tasks-plus" aria-hidden="true">+</span> Add task
-                                </Link>
-                            )}
+                            <h3>{query ? 'No matching tasks' : emptyHeadings[filter]}</h3>
+                            <p>{query ? 'Try a different title or change the status filter.' : emptyMessages[filter]}</p>
                         </div>
                     )}
                 </section>
