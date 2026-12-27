@@ -146,6 +146,15 @@ app.post('/api/auth/login', async (req,res)=>{
     }
 
     const authUser = await User.findOne({userName : validUserName});
+    
+    
+    if(!authUser || !(await bcrypt.compare(password, authUser.passwordHash))){
+        return res.status(401).json({
+            error : 'Bad Request',
+            message : 'Invalid username or password',
+        })
+    }
+    
     const userId = authUser._id.toString();
 
     const token = jwt.sign({}, jwtSecret, {
@@ -155,14 +164,6 @@ app.post('/api/auth/login', async (req,res)=>{
     issuer: 'task-manager-api',
     audience: 'task-manager-web'
     });
-
-
-    if(!authUser || !(await bcrypt.compare(password, authUser.passwordHash))){
-        return res.status(401).json({
-            error : 'Bad Request',
-            message : 'Invalid username or password',
-        })
-    }
 
     
     return res.status(200).json({

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import PageHeader from '../components/PageHeader.jsx';
 import './tasks.css';
 import './task-form.css';
-function CreateTask({onCreateTask}){
+function CreateTask({onCreateTask,onLogout}){
 
     const [formData, setFormData] = useState({title: '', description : ''});
     const navigate = useNavigate();
@@ -17,7 +17,7 @@ function CreateTask({onCreateTask}){
             [name]: value,
         }));
     }
-    function handlerSubmit(event){
+    async function handlerSubmit(event){
        event.preventDefault();
        
        const validTitle = formData.title.trim();
@@ -30,14 +30,18 @@ function CreateTask({onCreateTask}){
 
        console.log('submission : ', validTitle, validDescription);
        const newTask = {title : validTitle, description : validDescription};
-       onCreateTask(newTask);
+       try{
+           await onCreateTask(newTask);
+           navigate('/tasks');
+       }catch(err){
+        console.error('Error : Fail to create a Task')
+       }
 
-       navigate('/tasks');
        
     }
     return (
         <div className="tasks-dashboard">
-            <PageHeader />
+            <PageHeader onLogout={onLogout}/>
             <main className="tasks-shell tasks-main task-form-layout">
                 <section className="tasks-workspace" aria-labelledby="create-task-heading">
                     <header className="task-form-heading">

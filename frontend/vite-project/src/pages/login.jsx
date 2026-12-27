@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import LoggingForm from "../components/LoginSignupform";
 import "./tasks.css";
 import "./task-form.css";
 import "./auth.css";
 
-function Login(){
+function Login({onLogin}){
 
     const [formData , setFormData] = useState({userName: '', password: ''});
-
+    const [error, setError] = useState(false);
+    const navigate = useNavigate();
     function handlerChange(event){
         const {name , value} = event.target;
 
@@ -19,7 +20,7 @@ function Login(){
            
     }
 
-    function handlerSubmit(event){
+    async function handlerSubmit(event){
         event.preventDefault();
 
         const validUserName = formData.userName.trim();
@@ -30,7 +31,24 @@ function Login(){
             return;
         }
 
-        console.log("Login form submitted");
+        const response = await fetch("http://localhost:5000/api/auth/login",{
+            method : 'POST',
+            headers : {'Content-Type' : 'application/json'},
+            body: JSON.stringify({
+                userName : validUserName,
+                password : formData.password
+            })
+        })
+
+        if(response.status === 200){
+            const data = await response.json();
+            const token = data.token;
+            onLogin(token);
+            navigate('/tasks');
+        }
+        if(response.status === 401){
+            setError(true);
+        }
 
     }
 
@@ -55,6 +73,7 @@ function Login(){
                         password={formData.password}
                         passwordAutoComplete="current-password"
                         FormName="Log in"
+                        err = {error ? 'Invalid username or password' : ''}
                     />
                     <p className="auth-footer">
                         New to Task Manager? <Link to="/signup">Create an account</Link>
