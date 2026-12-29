@@ -2,6 +2,8 @@
 
 A full-stack MERN school project for organizing personal tasks. Create an account to build a private task list, edit or delete tasks, and track what you have completed.
 
+check the repo : https://github.com/Mohammed-Lutfi144/TaskManager-Web
+
 ## Features
 
 - Sign up and log in with a username and password. Both forms have a Show/Hide password toggle.
@@ -23,14 +25,7 @@ A full-stack MERN school project for organizing personal tasks. Create an accoun
 
 You need Git, Node.js 22.12 or newer, npm, and a MongoDB deployment. Node.js 24 is recommended. The commands below use Windows PowerShell. On macOS or Linux, use `npm` wherever you see `npm.cmd`.
 
-### 1. Clone the repository
-
-```powershell
-git clone https://github.com/Mohammed-Lutfi144/TaskManager-Web.git
-cd TaskManager-Web
-```
-
-### 2. Configure the backend
+### 1. Configure the backend
 
 In MongoDB Atlas, create or open a cluster. Create a database user with read and write access to `task_manager`, add your current IP address to the project’s IP access list, then choose **Connect → Drivers** to copy the connection string. [MongoDB Atlas connection guide](https://www.mongodb.com/docs/atlas/driver-connection/)
 
@@ -49,7 +44,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 Keep `backend/.env` on your machine. It is covered by the repository’s `.gitignore`.
 
-### 3. Start the backend
+### 2. Start the backend
 
 In a terminal opened at the repository root, run the following commands and leave the terminal open.
 
@@ -61,7 +56,7 @@ npm.cmd run dev
 
 Express listens at `http://localhost:5000` after connecting to MongoDB. Open that URL in your browser and look for `Server is working`.
 
-### 4. Start the frontend
+### 3. Start the frontend
 
 Open a second terminal at the repository root.
 
